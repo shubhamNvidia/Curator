@@ -225,6 +225,47 @@ pipeline = create_custom_audio_pipeline(
 )
 ```
 
+## Agent-managed NeMo cut manifests
+
+`NeMoSpeechManifestReaderStage` and `NeMoSpeechManifestWriterStage` provide an
+opt-in route for agent-managed NeMo speech export. The native YAML/tar reader and
+receipt-only writer retain their existing APIs and defaults.
+
+Supply one nonempty local JSONL file with absolute local `audio_filepath` values.
+Each row can carry `offset` and `duration` in seconds, `text`, and custom metadata.
+The reader reuses native NeMo decoding, emits cut-local mono waveforms, and retains
+handled missing/decode failures as audit placeholders.
+
+```yaml
+stages:
+  - ref: NeMoSpeechManifestReaderStage
+    params:
+      manifest_path: /data/cuts.jsonl
+  - ref: NeMoSpeechManifestWriterStage
+    params:
+      output_dir: /data/export/artifacts
+      output_manifest: /data/export/results.jsonl
+```
+
+Use the audio-agent validation and bounded smoke workflow before executing the
+recipe. The writer consumes resident audio at 16 kHz by default and does not
+resample. To normalize another rate, use a resident-input resampler and retain its
+converted waveform/rate pair. Reloading the reader's file path can process the
+whole original recording instead of its cut.
+
+The writer returns JSON-safe rows with absolute saved clip paths, `original_file`
+and source-relative `original_offset`. Failed/no-speech placeholders have empty
+clip paths. Native receipt completeness is checked before the result manifest is
+finalized. Every source row needs at least one output or audit placeholder;
+dropping all outputs for a row causes finalization to fail.
+
+The agent invokes the existing driver preparation, finalization and abort hooks.
+Standalone callers must invoke those hooks explicitly. Each preparation uses a
+fresh receipt namespace so old receipts cannot mask missing current rows; failed
+attempts remain available for diagnosis. Successful unchanged-output reuse is
+handled by the agent's artifact checks. These adapters do not support Pipeline
+checkpoint/delta resume, raw YAML/tar input or relative input audio paths.
+
 ## Related Topics
 
 - **[Audio Processing Overview](/curate-audio/process-data)** - Complete audio processing workflow

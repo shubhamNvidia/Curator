@@ -28,6 +28,8 @@ from importlib import import_module
 # Map each public name to the submodule that defines it. Adding/removing
 # a stage means updating this dict and `__all__` together.
 _LAZY = {
+    "NeMoSpeechManifestReaderStage": "nemo_curator.stages.audio.io.nemo_speech_manifest",
+    "NeMoSpeechManifestWriterStage": "nemo_curator.stages.audio.io.nemo_speech_manifest",
     "MFAAlignmentStage": "nemo_curator.stages.audio.alignment",
     "ALMDataBuilderStage": "nemo_curator.stages.audio.alm",
     "ALMDataOverlapStage": "nemo_curator.stages.audio.alm",
@@ -73,6 +75,8 @@ __all__ = [
     "ManifestWriterStage",
     "MonoConversionStage",
     "NeMoSpeechAudioReader",
+    "NeMoSpeechManifestReaderStage",
+    "NeMoSpeechManifestWriterStage",
     "NeMoSpeechWriterStage",
     "PreserveByValueConditionsStage",
     "PreserveByValueStage",

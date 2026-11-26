@@ -802,6 +802,10 @@ class NeMoSpeechWriterStage(AgentReady, ProcessingStage[AudioTask, AudioTask]):
         return entry
 
     def process(self, task: AudioTask) -> None:
+        self._write_receipt(task)
+
+    def _write_receipt(self, task: AudioTask) -> dict[str, Any]:
+        """Persist one task and return its exact canonical receipt."""
         shard_key = validate_shard_key(str(task._metadata.get("_shard_key") or ""))
         shard_total = int(task._metadata.get("_shard_total") or 0)
         if shard_total <= 0:
@@ -891,6 +895,7 @@ class NeMoSpeechWriterStage(AgentReady, ProcessingStage[AudioTask, AudioTask]):
             f".nemo_curator/nemo_speech_rows/{shard_key}/{output_id}.{status}.json",
         )
         _write_receipt_candidate(receipt_path, receipt)
+        return receipt
 
 
 @dataclass(frozen=True)

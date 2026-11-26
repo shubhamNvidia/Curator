@@ -1,0 +1,45 @@
+stage_id: NeMoSpeechManifestWriterStage
+category: export
+summary: "Persist native NeMo receipts and return JSON-safe rows; finalize complete shards before publishing a primary per-item result manifest."
+tags: [writes_disk, sanitizes_output]
+model_id: null
+domain: {language: any, style: "AudioTasks with native NeMo source-row lineage"}
+resource: {cpus: 1.0, gpu_mem_gb: 0.0, gpu_optional: false, bound: io}
+io:
+  outputs:
+    output_manifest: {kind: manifest, primary: true, per_item: true}
+    output_dir: {kind: unknown}
+composition:
+  typical_upstream: [NeMoSpeechManifestReaderStage]
+use_cases:
+  good_for: ["Agent-managed cut export with native completeness checks plus a standard result manifest."]
+  avoid_for: ["Generic metadata reloads that lost private lineage, Pipeline checkpoint/delta resume, or filters that remove all outputs for a source row."]
+params_of_note:
+  output_dir: "Required absolute shared local artifact root. Each preparation creates a fresh managed_runs namespace; older receipts cannot satisfy current accounting. Failed attempts retain diagnostic artifacts."
+  output_manifest: "Required absolute local JSON/JSONL output. The existing driver preparation/atomic publication protocol replaces it only as part of the managed run."
+  save_audio: "Default true encodes native Opus and requires resident target-rate audio. False retains source references with playback offsets."
+  target_sample_rate: "Default 16000 Hz; writing audio verifies this rate and does not resample."
+  waveform_key: "Default waveform. Absent on read_error/vad_empty audit placeholders; otherwise required for save_audio=true."
+semantic_facts:
+  audio_filepath:
+    meaning: "Absolute saved clip path, original reference in manifest-only mode, or empty path on an audit placeholder."
+    unit: "path string"
+    provenance: "Native receipt after validated encoding or source-reference selection."
+    scope: "One returned/persisted logical item."
+    propagation: "All ordinary serializable metadata is retained; resident/transient carriers are sanitized."
+    counterexamples: ["An audit row is not a newly encoded playable clip."]
+  original_file:
+    meaning: "Original recording reference retained independently of the saved clip."
+    unit: "path string"
+    provenance: "Native original_audio_filepath provenance."
+    scope: "Source recording of this logical output."
+    propagation: "Saved clips reset playback offsets; original_offset/original_end retain source-relative timing."
+notes:
+  - "The existing agent calls prepare_on_driver/finalize/abort_on_driver. Standalone callers must invoke these hooks explicitly; worker teardown is not finalization."
+  - "Required native finalization failures propagate. At least one child/placeholder must account for every selected source row; all-dropped input is refused."
+  - "Native receipts deduplicate exact retries. Final result row order follows native source/offset ordering, not actor completion order."
+  - "Successful unchanged-run reuse is the agent's artifact protocol. Every fresh execution starts new receipts; no native done-marker skipping or Pipeline checkpoint/delta resume is claimed."
+  - "Retained failed attempts consume space. No automatic deletion of previous attempts is performed."
+  - "Canonical persisted NeMo keys remain fixed when inherited input keys are remapped. Opus is lossy and decoder clocks may differ from working PCM rates."
+verified: {params: mechanical, tags: mechanical, io: mechanical, resource: best_guess, domain: best_guess, use_cases: best_guess, semantic_facts: mechanical}
+provenance: {card_version: 1, last_validated: "2026-11-25"}

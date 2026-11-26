@@ -17,6 +17,8 @@
 from importlib import import_module
 
 _LAZY = {
+    "NeMoSpeechManifestReaderStage": "nemo_curator.stages.audio.io.nemo_speech_manifest",
+    "NeMoSpeechManifestWriterStage": "nemo_curator.stages.audio.io.nemo_speech_manifest",
     "NeMoSpeechAudioReader": "nemo_curator.stages.audio.io.nemo_speech_reader",
     "NeMoSpeechDiscoveryStage": "nemo_curator.stages.audio.io.nemo_speech_reader",
     "NeMoSpeechReaderStage": "nemo_curator.stages.audio.io.nemo_speech_reader",
@@ -28,6 +30,8 @@ _LAZY = {
 __all__ = [
     "NeMoSpeechAudioReader",
     "NeMoSpeechDiscoveryStage",
+    "NeMoSpeechManifestReaderStage",
+    "NeMoSpeechManifestWriterStage",
     "NeMoSpeechReaderStage",
     "NeMoSpeechWriterStage",
     "derive_manifest_shard_key",

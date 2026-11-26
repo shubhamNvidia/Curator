@@ -1,0 +1,35 @@
+stage_id: NeMoSpeechManifestReaderStage
+category: ingest
+summary: "Decode one local per-audio JSONL into resident NeMo cuts and audit placeholders, using the standard agent manifest-source protocol."
+tags: [fanout]
+model_id: null
+domain: {language: any, style: "one nonempty local JSONL with absolute local audio references"}
+resource: {cpus: 1.0, gpu_mem_gb: 0.0, gpu_optional: false, bound: io}
+io:
+  source: {kind: manifest, path_param: manifest_path}
+use_cases:
+  good_for: ["Agent-managed NeMo file/cut decoding before resident processing or NeMoSpeechManifestWriterStage."]
+  avoid_for: ["Direct YAML, tar, remote, empty-manifest or Pipeline checkpoint input; use the unchanged native NeMoSpeechAudioReader for native shard APIs."]
+composition:
+  typical_downstream: [NeMoSpeechManifestWriterStage, AudioLIDInferenceStage]
+params_of_note:
+  manifest_path: "Required local JSON/JSONL file with one object per audio row. Canonical input audio_filepath values must be absolute local paths; offset/duration are seconds."
+  keep_waveform: "Default true retains native decoded mono float32 samples; false still decodes but omits the resident carrier."
+  waveform_key: "Default waveform. The resident samples represent the row-local cut, not necessarily the whole referenced recording."
+  sample_rate_key: "Default sample_rate, in Hz. Match resident consumers to this key. sampling_rate is also supplied by default."
+  max_audio_duration_sec: "Default 43200 seconds; overlong rows become audit placeholders. This is not a memory bound."
+semantic_facts:
+  waveform:
+    meaning: "Native decoded mono row-local offset/duration cut."
+    unit: "float32 samples at the configured rate key"
+    provenance: "Existing NeMoSpeechReaderStage decoding; no resampling."
+    scope: "One selected manifest row."
+    propagation: "Preserved only on successful decoding when keep_waveform is true."
+    counterexamples: ["Reloading audio_filepath can read a whole recording instead of this cut."]
+notes:
+  - "Preserves ordinary transcript/custom metadata and private source-row lineage. read_error/audio_too_long placeholders may lack resident carriers."
+  - "Smoke truncates the actual manifest consumed by this source. Its selected rows form a distinct scope; it never reopens a full original shard to bypass the bound."
+  - "No done-marker skipping, delta execution or Pipeline checkpoints. Use managed output's fresh receipt namespace; unchanged successful artifact reuse remains governed by the agent."
+  - "Materializes one manifest and its decoded tasks; source size remains the caller's responsibility."
+verified: {params: mechanical, tags: mechanical, io: mechanical, resource: best_guess, domain: best_guess, use_cases: best_guess, semantic_facts: mechanical}
+provenance: {card_version: 1, last_validated: "2026-11-25"}
